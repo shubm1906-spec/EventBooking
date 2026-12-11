@@ -122,7 +122,7 @@ Make sure the following software is installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/shubm1906-spec/EventBooking
 ```
 
 Navigate to the project directory:
@@ -227,27 +227,24 @@ The following screenshots demonstrate the main application interfaces and workfl
 
 ### 1. Login Page
 
-![Login Page](docs/screenshots/01-login.png)
+![Login Page](docs/screenshots/Loginpage.png)
 
-### 2. Registration Page
+### 2. Event Details and Ticket Booking
 
-![Registration Page](docs/screenshots/02-register.png)
+![Event Details and Ticket Booking](docs/screenshots/bookingpage.png)
 
-### 3. Events Dashboard
+### 3. My Bookings
 
-![Events Dashboard](docs/screenshots/03-events-dashboard.png)
+![My Bookings](docs/screenshots/Mybookings.png)
 
-### 4. Event Details and Ticket Booking
+### 4. Admin Dashboard
 
-![Event Details and Ticket Booking](docs/screenshots/04-event-details.png)
+![Admin Dashboard](docs/screenshots/Admindashboard.png)
 
-### 5. My Bookings
+### 5. Login Page
 
-![My Bookings](docs/screenshots/05-my-bookings.png)
+![Login page](docs/screenshots/Loginpage.png)
 
-### 6. Admin Dashboard
-
-![Admin Dashboard](docs/screenshots/06-admin-dashboard.png)
 
 ## API Overview
 
