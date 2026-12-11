@@ -1,217 +1,405 @@
-<<<<<<< HEAD
-# TicketFlow — Event Ticket Booking System
+# Event Ticket Booking System
 
-Incubyte Software Craftsperson Apprentice Assessment
+A full-stack Event Ticket Booking System built using React and Django REST Framework. The application allows users to explore upcoming events, book tickets, manage their reservations, and provides administrative functionality for managing events.
 
-## 1. Project Introduction
+## Table of Contents
 
-TicketFlow is a full-stack Event Ticket Booking System built with **Django REST Framework**, **PostgreSQL**, and **React (Vite + Tailwind CSS)**. It allows users to discover upcoming events, search and filter by multiple criteria, book tickets with real-time seat locking, and cancel upcoming bookings, while giving administrators dedicated controls to manage events, seat capacity, and platform bookings.
+- [Project Overview](#project-overview)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Installation and Setup](#installation-and-setup)
+- [Running the Application](#running-the-application)
+- [Application Screenshots](#application-screenshots)
+- [API Overview](#api-overview)
+- [Business Rules](#business-rules)
+- [Testing](#testing)
+- [Test Reports](#test-reports)
+- [Test-Driven Development](#test-driven-development)
+- [My AI Usage](#my-ai-usage)
 
-## 2. Project Objectives
+---
 
-- Build a clean, modular, test-driven full-stack web application with separated backend API and React SPA frontend.
-- Enforce strict business rules on the backend (unique event codes, price snapshots at booking time, whole-number ticket validation, ownership checks, and pre-start cancellation rules).
-- Prevent seat overselling under concurrent booking requests using PostgreSQL row-level locking (`select_for_update()`) inside atomic database transactions (`transaction.atomic()`).
-- Follow Test-Driven Development (RED–GREEN–REFACTOR) across backend and frontend suites.
+## Project Overview
 
-## 3. Technology Stack
+The Event Ticket Booking System is a web-based application developed to simplify event discovery and ticket reservations.
 
-| Layer | Technologies |
-| --- | --- |
-| **Backend** | Python 3.15, Django 6.1.4, Django REST Framework 3.18.3, Simple JWT 5.5.1, django-cors-headers 4.9.0, python-dotenv 1.2.4, psycopg 3.3.10 |
-| **Database** | PostgreSQL 19 |
-| **Frontend** | React 19, Vite 8.4 (JavaScript), Tailwind CSS 4.3, React Router DOM 7, Axios |
-| **Testing** | pytest, pytest-django, DRF `APIClient`, Vitest, React Testing Library, jsdom |
-| **Version Control** | Git |
+Users can create accounts, log in, browse upcoming events, search and filter events, book tickets, and manage their bookings. The application also provides administrative functionality for managing events and ticket availability.
 
-## 4. Features
+The project follows a full-stack architecture, with a React frontend communicating with a Django REST Framework backend through REST APIs.
 
-- **JWT Authentication & Roles**: Registration, login via email or username, token refresh, logout refresh-token blacklisting, and role-based access (`admin` / `user`).
-- **Event Discovery & Search**: Browse upcoming events, search by keyword (`name`, `venue`, `event_code`, `description`), and filter by category (`Concert`, `Conference`, `Sports`, `Theatre`, `Other`), venue, date range, and price range.
-- **Transactional Ticket Booking**: Live total price calculation, whole-number seat validation, atomic seat decrement under `SELECT ... FOR UPDATE`, and booking-time ticket price snapshotting.
-- **My Bookings & Cancellation**: View booking history, status badges, and cancel confirmed upcoming bookings with automatic seat restoration.
-- **Admin Dashboard**: Overview metrics, create/edit/delete events with booking consistency protection, add seats (`POST /api/events/:id/add-seats/`), and view all platform bookings.
+## Features
 
-## 5. Project Architecture
+### User Authentication
+
+- User registration.
+- User login and authentication.
+- Protected operations for authenticated users.
+
+### Event Management
+
+- Display upcoming events.
+- Search and filter events.
+- View event details and ticket availability.
+- Create, update, and delete events through administrative functionality.
+- Manage event seat availability.
+
+### Ticket Booking
+
+- Book one or multiple tickets.
+- Validate ticket quantities.
+- Check available seats before confirming a booking.
+- Prevent bookings for events that have already started.
+- Maintain individual booking records for users.
+
+### Booking Management
+
+- View personal booking history.
+- Cancel eligible bookings.
+- Restore ticket availability after successful cancellation.
+- Prevent duplicate cancellations.
+- Restrict users from accessing other users' bookings.
+
+## Technology Stack
+
+| Category | Technology |
+|---|---|
+| Frontend | React |
+| Programming Language | JavaScript |
+| Styling | HTML5, CSS3, Tailwind CSS |
+| Frontend Build Tool | Vite |
+| Backend | Python, Django |
+| REST API | Django REST Framework |
+| Authentication | Token-based authentication |
+| Backend Testing | pytest |
+| Frontend Testing | Vitest, React Testing Library |
+| Version Control | Git and GitHub |
+
+## Project Structure
 
 ```text
-event-ticket-booking-system/
+event-ticket-booking/
+│
 ├── backend/
-│   ├── config/              # Django settings, root URLs, ASGI/WSGI
-│   ├── apps/
-│   │   ├── accounts/        # Custom User model, JWT auth services, permissions, views
-│   │   ├── events/          # Event model, search/filter & seat consistency services
-│   │   └── bookings/        # Booking model, atomic locking services, cancellation
-│   ├── tests/               # pytest + pytest-django integration & concurrency suite
+│   ├── tests/
 │   ├── manage.py
-│   ├── pytest.ini
 │   ├── requirements.txt
-│   └── .env.example
+│   └── ...
+│
 ├── frontend/
+│   ├── public/
 │   ├── src/
-│   │   ├── assets/
-│   │   ├── components/      # Navbar, EventCard, ProtectedRoute, AlertBanner, StatusBadge
-│   │   ├── context/         # AuthContext (JWT session & role state)
-│   │   ├── hooks/           # useAuth
-│   │   ├── layouts/         # MainLayout
-│   │   ├── pages/           # HomePage, LoginPage, RegisterPage, EventDetailsPage, MyBookingsPage, AdminDashboardPage
-│   │   ├── services/        # Axios instance + authService, eventService, bookingService
-│   │   ├── tests/           # Vitest + React Testing Library test suites
-│   │   ├── utils/           # Currency/date formatters & DRF error parser
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── .env.example
 │   ├── package.json
-│   └── vite.config.js
+│   └── ...
+│
 ├── docs/
-├── prompts/                 # Raw AI conversation exports
+│   └── screenshots/
+│
 ├── .gitignore
 └── README.md
 ```
 
-## 6. Database Schema Explanation
+### Directory Description
 
-### `users` (`apps.accounts.User`)
-- Custom `AbstractUser` configured via `AUTH_USER_MODEL = 'accounts.User'` prior to initial migrations.
-- Fields: `id`, `username`, `email` (unique, normalized lowercase), `password` (Django PBKDF2 hash), `role` (`admin` / `user`), `date_joined`.
+- **backend/** – Contains the Django application, REST APIs, models, authentication, business logic, and backend tests.
+- **frontend/** – Contains the React application, UI components, pages, and frontend tests.
+- **docs/screenshots/** – Contains screenshots demonstrating the application.
+- **README.md** – Contains project documentation and setup instructions.
 
-### `events` (`apps.events.Event`)
-- Fields: `id`, `event_code` (unique), `name`, `description`, `venue`, `category`, `event_date`, `event_time`, `ticket_price` (`DecimalField(10, 2)`), `total_seats`, `available_seats`, `created_at`, `updated_at`.
-- Database constraints: `ticket_price >= 0`, `total_seats >= 0`, `available_seats >= 0`, `available_seats <= total_seats`.
+## Prerequisites
 
-### `bookings` (`apps.bookings.Booking`)
-- Fields: `id`, `user` (FK → `users`), `event` (FK → `events`), `tickets`, `ticket_price_at_booking` (`DecimalField(10, 2)`), `total_price` (`DecimalField(12, 2)`), `booking_date`, `status` (`confirmed` / `cancelled`).
-- Database constraints: `tickets >= 1`, `ticket_price_at_booking >= 0`, `total_price >= 0`.
+Make sure the following software is installed:
 
-## 7. API Documentation
+- Python
+- Node.js
+- npm
+- Git
+- Visual Studio Code or another code editor
 
-### Authentication
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | Public | Register a new standard user and issue JWT tokens |
-| `POST` | `/api/auth/login` | Public | Regular user login (`username` or `email` + `password`; alias `/api/auth/user/login`) |
-| `POST` | `/api/auth/admin/login` | Public | Separate administrator login portal (`role='admin'` required) |
-| `POST` | `/api/auth/refresh` | Public | Obtain a new access token from a valid refresh token |
-| `POST` | `/api/auth/logout` | Authenticated | Blacklist the refresh token |
-| `GET` | `/api/auth/me` | Authenticated | Return current user profile |
+## Installation and Setup
 
-### Events
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/events/` | Public | List all upcoming events (admins may pass `?include_past=true`) |
-| `GET` | `/api/events/search/` | Public | Filter by `q`, `name`, `venue`, `category`, `start_date`, `end_date`, `min_price`, `max_price` |
-| `GET` | `/api/events/:id/` | Public | Retrieve event details |
-| `POST` | `/api/events/` | Admin | Create a new event |
-| `PUT` / `PATCH` | `/api/events/:id/` | Admin | Update event while preserving booked-seat consistency |
-| `DELETE` | `/api/events/:id/` | Admin | Delete an event |
-| `POST` | `/api/events/:id/add-seats/` | Admin | Increment `total_seats` and `available_seats` (`{"seats": 50}`) |
+### 1. Clone the Repository
 
-### Bookings
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `POST` | `/api/events/:id/book/` | Authenticated | Book whole-number `tickets` inside `transaction.atomic()` + `select_for_update()` |
-| `GET` | `/api/bookings/me/` | Authenticated | List bookings belonging to the authenticated user |
-| `POST` | `/api/bookings/:id/cancel/` | Booking Owner | Cancel a confirmed upcoming booking and restore seats |
-| `GET` | `/api/bookings/` | Admin | List all platform bookings |
-
-## 8. Environment Configuration
-
-Copy `backend/.env.example` to `backend/.env` and update values for your PostgreSQL instance:
-
-```env
-SECRET_KEY=replace-with-a-secure-secret-key
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1
-
-DB_NAME=event_booking_db
-DB_USER=postgres
-DB_PASSWORD=your_postgres_password
-DB_HOST=localhost
-DB_PORT=5432
-
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```bash
+git clone <YOUR_REPOSITORY_URL>
 ```
 
-Optionally copy `frontend/.env.example` to `frontend/.env` if customizing `VITE_API_BASE_URL` (defaults to `http://localhost:8000/api`).
+Navigate to the project directory:
 
-## 9. Backend Setup
+```bash
+cd event-ticket-booking
+```
+
+### 2. Backend Setup
+
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Create a Python virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate the virtual environment on Windows PowerShell:
 
 ```powershell
-cd backend
-python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+```
+
+Install the required dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+Apply database migrations:
+
+```bash
 python manage.py migrate
 ```
 
-To create an admin account for testing the Admin Dashboard:
+Create an administrator account:
 
-```powershell
+```bash
 python manage.py createsuperuser
 ```
 
-## 10. Frontend Setup
+Start the backend development server:
 
-```powershell
-cd frontend
-npm install
-```
-
-## 11. How to Run the Application
-
-**Start Backend (Terminal 1):**
-
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
+```bash
 python manage.py runserver
 ```
 
-**Start Frontend (Terminal 2):**
+The backend server will be available at:
 
-```powershell
+```text
+http://127.0.0.1:8000/
+```
+
+### 3. Frontend Setup
+
+Open a new terminal and navigate to the frontend directory:
+
+```bash
 cd frontend
+```
+
+Install the required dependencies:
+
+```bash
+npm install
+```
+
+Start the frontend development server:
+
+```bash
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+The frontend will be available at the local URL displayed by Vite, normally:
 
-## 12. How to Run Backend Tests
-
-```powershell
-cd backend
-.\.venv\Scripts\Activate.ps1
-pytest -v
+```text
+http://localhost:5173/
 ```
 
-Includes `39` tests covering authentication, event CRUD/search/permissions, booking validation, cancellation rules, and PostgreSQL multi-threaded concurrent booking safety.
+## Running the Application
 
-## 13. How to Run Frontend Tests
+To run the complete application:
 
-```powershell
-cd frontend
-npm test
+1. Start the Django backend server.
+2. Start the React frontend server in a separate terminal.
+3. Open the frontend URL in your browser.
+4. Register a new account or log in.
+5. Browse available events.
+6. Select an event and book tickets.
+7. Visit the My Bookings section to manage reservations.
+
+Both frontend and backend servers must be running for the application to work correctly.
+
+## Application Screenshots
+
+The following screenshots demonstrate the main application interfaces and workflows.
+
+### 1. Login Page
+
+![Login Page](docs/screenshots/01-login.png)
+
+### 2. Registration Page
+
+![Registration Page](docs/screenshots/02-register.png)
+
+### 3. Events Dashboard
+
+![Events Dashboard](docs/screenshots/03-events-dashboard.png)
+
+### 4. Event Details and Ticket Booking
+
+![Event Details and Ticket Booking](docs/screenshots/04-event-details.png)
+
+### 5. My Bookings
+
+![My Bookings](docs/screenshots/05-my-bookings.png)
+
+### 6. Admin Dashboard
+
+![Admin Dashboard](docs/screenshots/06-admin-dashboard.png)
+
+## API Overview
+
+The backend provides RESTful APIs for the following modules:
+
+| Module | Description |
+|---|---|
+| Authentication | User registration and login |
+| Events | Retrieve and browse events |
+| Event Management | Create, update, and delete events |
+| Bookings | Create and retrieve ticket bookings |
+| Cancellation | Cancel eligible bookings and restore available seats |
+
+The APIs handle request validation, authentication, authorization, and business logic.
+
+## Business Rules
+
+The application implements the following core business rules:
+
+1. Every event must have a unique event code.
+2. Ticket quantity must be a valid positive integer.
+3. Users cannot book tickets for events that have already started.
+4. A booking cannot exceed the available seat count.
+5. Every booking is associated with the authenticated user.
+6. Users can access their own booking records.
+7. Users cannot cancel bookings belonging to other users.
+8. A booking cannot be cancelled more than once.
+9. Successful cancellation restores the booked tickets to the event's available seat count.
+10. Booking cancellation is restricted according to the event start time.
+
+## Testing
+
+Testing is an important part of this project. Automated tests are used to validate application functionality, business rules, and expected behaviour.
+
+### Backend Testing
+
+The backend test suite was executed using pytest.
+
+Run the backend tests from the `backend` directory:
+
+```bash
+python -m pytest -v
 ```
 
-Includes `10` tests covering login/registration forms, route protection, role-based UI, event listing/filtering, ticket quantity validation, booking flow, cancellation flow, and admin dashboard.
+**Backend Test Result: 44 tests passed.**
 
-## 14. Screenshots
+The backend tests cover:
 
-- *(Screenshots of the running Home discovery page, Event Details booking view, My Bookings page, and Admin Dashboard can be captured from `http://localhost:5173` and placed under `docs/screenshots/` before final submission.)*
+- Authentication.
+- Event operations.
+- Booking creation.
+- Ticket quantity validation.
+- Seat availability.
+- Booking cancellation.
+- User authorization.
+- Concurrent booking scenarios.
 
-## 15. My AI Usage
+### Frontend Testing
 
-- **AI Tools Used**: Antigravity AI coding assistant.
-- **How AI Was Used**: Assisted with environment inspection and setup, scaffolding the Django (`accounts`, `events`, `bookings`) and React (`pages`, `components`, `services`, `context`) architecture, following RED–GREEN–REFACTOR TDD cycles, writing `pytest` and `Vitest` test suites, and verifying live PostgreSQL/CORS integration.
-- **Development Tasks Assisted**:
-  - Backend models, database constraints, DRF serializers, Simple JWT auth, atomic `select_for_update()` booking/cancellation services, and `pytest` tests.
-  - Frontend Tailwind UI, Axios token-refresh interceptors, React Router protected routes, and Vitest + React Testing Library tests.
-- **What I Reviewed and Modified**:
-  - Reviewed system prerequisites, approved PostgreSQL schema reset for the custom `User` model, supplied local database configuration, and verified requirement alignment against the Incubyte assessment specification.
-- **Reflection on AI-Assisted Development**:
-  - Pairing strict TDD (writing failing tests first and verifying failures before implementation) with modular service layers caught edge cases early—such as DRF multi-field validation ordering on event creation, whole-number ticket coercion edge cases (`2.5`, `True`), and query parameter cleanup in frontend search filters.
-  - Raw AI conversation exports should be placed unaltered inside the `prompts/` directory prior to final submission.
-=======
-# EventBooking
-An Event Ticket Booking System that allows users to explore events, book tickets, and manage their reservations through a user-friendly platform. Built to simplify event discovery and ticket management with a seamless booking experience.
->>>>>>> 84895b1688ba5bb88d67b890750cb4163ffb778f
+The frontend test suite uses Vitest and React Testing Library.
+
+Run frontend tests from the `frontend` directory:
+
+```bash
+npm run test
+```
+
+For verbose test output:
+
+```bash
+npm run test -- --reporter=verbose
+```
+
+### Frontend Linting
+
+Run the following command to check code quality:
+
+```bash
+npm run lint
+```
+
+### Production Build
+
+To generate the frontend production build:
+
+```bash
+npm run build
+```
+
+## Test Reports
+
+Test execution reports are maintained in the project repository.
+
+- **Backend:** `backend/test-report.txt`
+- **Frontend:** `frontend/test-report.txt`
+
+These reports contain the recorded output of the respective test executions.
+
+## Test-Driven Development
+
+The project follows the Test-Driven Development (TDD) approach, particularly for backend business logic.
+
+The development process is based on the Red-Green-Refactor cycle:
+
+### Red
+
+Write a test case describing the expected behaviour and verify that it fails when the functionality is not implemented correctly.
+
+### Green
+
+Implement the minimum code required to make the test pass.
+
+### Refactor
+
+Improve code structure, readability, and maintainability while ensuring that all tests continue to pass.
+
+This approach helps identify errors early and ensures that important business rules are covered by automated tests.
+
+## My AI Usage
+
+AI tools were used as development assistants throughout this assessment. They helped with understanding requirements, exploring implementation approaches, frontend development, debugging, and testing.
+
+### ChatGPT
+
+ChatGPT was used for:
+
+- Understanding the assessment requirements.
+- Breaking down project requirements into manageable development tasks.
+- Understanding backend and frontend concepts.
+- Exploring implementation approaches for different features.
+- Discussing API workflows and application architecture.
+- Understanding test cases and debugging errors.
+- Reviewing technical approaches and clarifying development concepts.
+
+### Google Antigravity
+
+Google Antigravity was used for:
+
+- Assisting with React frontend development.
+- Creating and refining user interface components.
+- Implementing frontend functionality.
+- Debugging frontend and backend integration issues.
+- Assisting with test development and resolving development errors.
+
+### Reflection
+
+AI tools helped improve development efficiency and made it easier to understand unfamiliar concepts, investigate errors, and explore different implementation approaches.
+
+However, AI-generated suggestions were treated as assistance rather than automatically accepted solutions. The code and suggestions were reviewed, adjusted, and tested to verify their correctness.
+
+Using these tools also helped improve my understanding of full-stack development, debugging, testing, and problem-solving.
+
+---
+
+**Developed as part of the Incubyte Software Craftsperson Apprentice assessment.**
