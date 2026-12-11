@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # TicketFlow — Event Ticket Booking System
 
 Incubyte Software Craftsperson Apprentice Assessment
@@ -210,3 +211,7 @@ Includes `10` tests covering login/registration forms, route protection, role-ba
 - **Reflection on AI-Assisted Development**:
   - Pairing strict TDD (writing failing tests first and verifying failures before implementation) with modular service layers caught edge cases early—such as DRF multi-field validation ordering on event creation, whole-number ticket coercion edge cases (`2.5`, `True`), and query parameter cleanup in frontend search filters.
   - Raw AI conversation exports should be placed unaltered inside the `prompts/` directory prior to final submission.
+=======
+# EventBooking
+An Event Ticket Booking System that allows users to explore events, book tickets, and manage their reservations through a user-friendly platform. Built to simplify event discovery and ticket management with a seamless booking experience.
+>>>>>>> 84895b1688ba5bb88d67b890750cb4163ffb778f
